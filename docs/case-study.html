@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bangkok floods 2026</title>
+<meta name="description" content="Where the water stayed after the heavy rain of September 2026 in Bangkok: satellite radar, four rain datasets and bare-earth heights show that the flood defences, not the height of the land and not the rain, decided it. With a 3D terrain page and a 3D globe.">
+<style>
+/* Fonts are stored next to this page (docs/fonts), both under the SIL Open Font License */
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --ink: #1d2433;        /* body text */
+  --muted: #5b6474;      /* captions and notes */
+  --rain: #c6d8e6;       /* rain streaks in the margin */
+  --head: #3e5b24;       /* headings: paddy green */
+  --east: #b23a26;       /* east Bangkok and the floodway, as on the pages */
+  --west: #23628f;       /* west Bangkok and the protected side */
+  --water: #1f63b0;      /* water */
+  --paper: #ffffff;
+  --rule: #e6e8ec;
+  --sans: "Bricolage Grotesque", "Segoe UI", Helvetica, Arial, sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.65; }
+a { color: var(--head); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; border-radius: 2px; }
+
+/* ---------- Opening ---------- */
+.opening { max-width: 1080px; margin: 0 auto; padding: 56px 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; align-items: start; }
+.opening h1 { font-family: var(--sans); font-weight: 700; font-size: 3.2rem; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; color: var(--head); }
+.standfirst { font-size: 1.25rem; line-height: 1.5; margin: 0 0 24px; max-width: 34em; }
+.byline { font-family: var(--sans); font-weight: 600; font-size: 0.95rem; color: var(--muted); margin: 0 0 16px; }
+.links { list-style: none; margin: 0; padding: 0; font-family: var(--sans); font-weight: 600; font-size: 0.95rem; }
+.links li { margin: 6px 0; }
+.lead { margin: 0; }
+.lead img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { font-size: 0.85rem; line-height: 1.45; color: var(--muted); margin-top: 8px; font-style: italic; }
+
+/* ---------- The margin: rain falling past the text; a drop and its ripple for each section ---------- */
+.line { max-width: 1080px; margin: 0 auto; padding: 8px 24px 64px; }
+.line-inner { position: relative; padding-left: 64px; max-width: 800px; margin-left: -64px; }
+.line-inner::before {
+  content: ""; position: absolute; left: 6px; top: 18px; bottom: 30px; width: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='96'%3E%3Cg stroke='%23c6d8e6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M8 4 L5 16'/%3E%3Cpath d='M18 22 L15 34'/%3E%3Cpath d='M10 44 L7 56'/%3E%3Cpath d='M20 62 L17 74'/%3E%3Cpath d='M9 80 L6 92'/%3E%3C/g%3E%3C/svg%3E") center top / 24px 96px repeat-y;
+}
+section { position: relative; margin-top: 48px; }
+h2 { font-family: var(--sans); font-weight: 700; font-size: 1.6rem; line-height: 1.2; color: var(--head); margin: 0 0 12px; }
+h2::before { /* a raindrop */
+  content: ""; position: absolute; left: -55px; top: 2px; width: 13px; height: 13px;
+  background: var(--head); border-radius: 0 50% 50% 50%; transform: rotate(45deg); box-shadow: 0 0 0 3px var(--paper);
+}
+h2::after { /* and its ripple */
+  content: ""; position: absolute; left: -63px; top: 21px; width: 28px; height: 8px; box-sizing: border-box;
+  border: 2px solid rgba(62, 91, 36, 0.55); border-radius: 50%; background: var(--paper);
+}
+h3 { font-family: var(--sans); font-weight: 600; font-size: 1.15rem; line-height: 1.3; margin: 32px 0 6px; position: relative; color: var(--ink); }
+h3::before { /* a small drop for each finding */
+  content: ""; position: absolute; left: -51px; top: 6px; width: 9px; height: 9px;
+  background: var(--head); border-radius: 0 50% 50% 50%; transform: rotate(45deg); box-shadow: 0 0 0 3px var(--paper);
+}
+h3.east::before { background: var(--east); }
+h3.west::before { background: var(--west); }
+h3.water::before { background: var(--water); }
+p { margin: 0 0 14px; max-width: 40em; }
+.figure-line { font-family: var(--sans); margin: 4px 0 10px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.figure-line b { font-weight: 700; font-size: 2rem; line-height: 1; color: var(--head); }
+.figure-line.east b { color: var(--east); }
+.figure-line.west b { color: var(--west); }
+.figure-line.water b { color: var(--water); }
+.figure-line b .vs-east, .figure-line b .vs-west { font-size: inherit; font-weight: 700; } .vs-east { color: var(--east) !important; } .vs-west { color: var(--west) !important; }
+.figure-line b .vs-and { font-size: inherit; color: var(--muted); font-weight: 600; }
+.figure-line span { font-weight: 600; font-size: 0.95rem; color: var(--muted); }
+ul.plain { margin: 0 0 14px; padding-left: 1.1em; max-width: 40em; }
+ul.plain li { margin: 6px 0; }
+.wide { margin: 18px 0 8px; }
+.wide img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.wide.chart a { display: block; cursor: zoom-in; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 0.92rem; margin: 8px 0 16px; }
+th, td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.takeaway { border-left: 4px solid var(--head); padding: 10px 0 10px 16px; background: #f3f6ef; max-width: 40em; }
+.takeaway b { font-family: var(--sans); color: var(--head); }
+.terminus { max-width: none; margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--muted); }
+
+/* ---------- Chart pop-out: a click opens the chart over the page, a click or Esc closes it ---------- */
+#zoom { position: fixed; inset: 0; z-index: 50; background: rgba(20, 24, 32, 0.82); display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+#zoom.on { display: flex; }
+#zoom img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 4px; box-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+#zoom .close { position: absolute; top: 14px; right: 18px; font-family: var(--sans); font-weight: 600; font-size: 0.95rem; color: #fff; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.5); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 900px) {
+  .opening { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+  .opening h1 { font-size: 2.4rem; }
+  .lead { max-width: 420px; }
+  .line-inner { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  body { font-size: 17px; }
+  .opening, .line { padding-left: 16px; padding-right: 16px; }
+  .line-inner { padding-left: 36px; }
+  .line-inner::before { left: 0; width: 18px; background-size: 18px 72px; }
+  h2::before { left: -30px; }
+  h2::after { left: -37px; }
+  h3::before { left: -28px; }
+  table { font-size: 0.85rem; }
+  th, td { padding-right: 10px; }
+}
+
+/* ---------- PDF and printing ---------- */
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+@media print {
+  #zoom { display: none !important; }
+  body { font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: var(--ink); text-decoration: none; }
+  .opening { grid-template-columns: minmax(0, 1fr) 72mm; gap: 8mm; padding: 0 0 4mm; max-width: none; }
+  .opening h1 { font-size: 24pt; margin-bottom: 3mm; }
+  .standfirst { font-size: 11.5pt; margin-bottom: 3mm; }
+  .web-link { display: none; }
+  .line { padding: 0; max-width: none; }
+  .line-inner { max-width: none; margin-left: 0; }
+  section { margin-top: 3mm; }
+  p, ul.plain li { orphans: 3; widows: 3; }
+  h2 { font-size: 15pt; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin-top: 4mm; break-after: avoid; }
+  .figure-line b { font-size: 17pt; }
+  .wide { break-inside: avoid; }
+  .wide img { max-height: 60mm; width: auto; max-width: 100%; }
+  .wide.chart img { max-height: 31mm; width: auto; max-width: 100%; height: auto; }
+  .wide.chart.first img { max-height: 31mm; }
+  section { margin-top: 2.5mm; }
+  p { margin-bottom: 2mm; }
+  .wide.chart.first { break-inside: auto; }
+  .wide.chart.first a { break-inside: avoid; }
+  .takeaway { padding: 2mm 0 2mm 4mm; }
+  figcaption { font-size: 8pt; margin-top: 1mm; }
+  .wide { margin: 2mm 0 2mm; }
+  .wide.shot img { max-height: 40mm; }
+  .wide.shot.web-only { display: none; }   /* the page picture stays on the web; the PDF has the lead and the pair */
+  .wide.pair img { max-height: 28mm; width: auto; max-width: 100%; height: auto; }
+  tr:first-child { break-after: avoid; }
+  table { break-inside: avoid; font-size: 8pt; margin: 1mm 0 2mm; }
+  table.list { break-inside: auto; }
+  tr { break-inside: avoid; }
+  .figure-line { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+  th, td { padding: 0.6mm 4mm 0.6mm 0; }
+  .figure-line span { font-size: 9pt; }
+  .terminus { margin-top: 1.5mm; padding-top: 1mm; font-size: 7.5pt; line-height: 1.25; }
+  ul.plain li { margin: 1mm 0; }
+  .links a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+
+<header class="opening">
+  <div>
+    <h1>Bangkok floods 2026</h1>
+    <p class="standfirst">After the heavy rain of 24 to 28 September 2026, water stood for weeks in the fields and communities of eastern Bangkok while the west stayed almost dry. Satellite radar, four rain datasets and a bare-earth height model point to one answer: the flood defences decided where the water stayed, not the height of the land and not the rain. Just outside the King's dike, land flooded four times as often as land just inside it.</p>
+    <p class="byline">Lik Ren Tai, December 2026</p>
+    <ul class="links">
+      <li><a href="floodmap.html">Open the 3D terrain and street views</a></li>
+      <li><a href="cesium.html">Open the 3D globe</a></li>
+      <li class="web-link"><a href="case-study.pdf">Download this case study as a PDF</a></li>
+    </ul>
+  </div>
+  <figure class="lead">
+    <img src="images/cs_lead.jpg" width="800" height="450" alt="Eastern Bangkok on a 3D globe, looking north on 2 October 2026. An orange line, the King's dike, runs from top to bottom through the middle of the picture past Khlong Sam Wa, Min Buri and Lat Krabang. To its left, the built-up city has almost no blue. To its right, in the fields of Nong Chok and beyond, hundreds of blue patches of standing water grow denser towards the right edge">
+    <figcaption>2 October 2026, the radar pass with the most water: blue is standing water seen by Sentinel-1 on open land; the orange line is the King's dike. The protected city is on the left, the floodway on the right.</figcaption>
+  </figure>
+</header>
+
+<main class="line">
+<div class="line-inner">
+
+<section>
+  <h2>The question</h2>
+  <p>Bangkok lies within a few metres of sea level, and much of the east is lower than the old centre. On 25 September 2026 about 124 mm of rain fell on the city in one day, and about 255 mm in four days. Two weeks later, on 10 October, water was still standing in 97 communities in six eastern districts, along the Saen Saep, Prawet Burirom and Prem Prachakorn canals.</p>
+  <p>The project started from a simple idea: water runs downhill, so the lowest land should flood first and longest. It set out to compare where the water actually stayed with where the height of the land alone says it should, and to explain the difference with open data.</p>
+</section>
+
+<section>
+  <h2>What we found</h2>
+
+  <h3 class="water">Height alone does not explain it</h3>
+  <div class="figure-line water"><b>18%</b><span>of open land at 2.5 to 3 m above sea level flooded at least once, the highest share of any height; land below 1 m flooded less</span></div>
+  <p>Across the whole study area, the share of open land that flooded rises with height up to about 3 m and only then falls. The lowest land in the area, near the coast and the river, mostly stayed dry. If height decided, that curve would fall steadily from the left.</p>
+
+  <h3 class="east">East and west at the same height</h3>
+  <div class="figure-line"><b><span class="vs-east">13.4%</span><span class="vs-and"> against </span><span class="vs-west">0.2%</span></b><span>of open land 0 to 3 m above sea level that flooded in six eastern and six western districts of Bangkok</span></div>
+  <p>The clearest test is to compare land of the same height. In every height band from 0 to 3 m, eastern Bangkok (Nong Chok, Lat Krabang, Min Buri, Khlong Sam Wa, Prawet, Saphan Sung) flooded 12 to 18% of its open land. The western districts (Bang Khun Thian, Thawi Watthana, Taling Chan, Bang Khae, Nong Khaem, Bang Bon) flooded almost none of it, even on their lowest ground.</p>
+  <figure class="wide chart first">
+    <a href="images/cs_height.png" title="Enlarge the chart"><img src="images/cs_height.png" width="1340" height="646" alt="Two charts. Left: a line of the share of open land flooded against bare-earth height from 0 to 4.5 m for the whole study area. It starts near 7% at 0.1 m, dips to about 1% at 0.4 m, climbs to a peak of about 18% at 2.5 to 3 m and falls to about 2% at 4.4 m. Right: bars for east and west Bangkok in five height bands from 0 to 3 m. East bars are 12 to 18%; west bars are between 0.0 and 0.6%"></a>
+    <figcaption>Open land (fields, grass, wetland) that radar saw flooded at least once between 27 September and 14 October, by bare-earth height (FABDEM). Left: the whole study area; right: Bangkok east and west. <span class="web-link">Click a chart to enlarge it; click again or press Esc to close.</span></figcaption>
+  </figure>
+
+  <h3 class="east">Not the rain either</h3>
+  <div class="figure-line"><b>&times;1.06 to &times;1.31</b><span>more rain in the east than in the west from 24 to 28 September, depending on the source</span></div>
+  <p>The east did get a little more rain. Four sources agree on that, but not on how much: CHIRPS v3 (two versions), ECMWF's IFS forecast at 9 km and the ERA5 reanalysis give between 6% and 31% more, and the five wettest city rain gauges were all on the east bank. That is far too small a difference to turn 0.2% into 13%. Comparing only land with the same rain (within a 20 mm band) and the same height settles it: the east flooded 11.5 to 14.1% of that land, the west 0.0 to 0.2%, whichever rain source is used.</p>
+  <figure class="wide chart">
+    <a href="images/cs_rain.png" title="Enlarge the chart"><img src="images/cs_rain.png" width="1356" height="646" alt="Two charts. Left: rain from 24 to 28 September in the east and west districts from four sources, as pairs of bars. The east is higher in each pair: CHIRPS rnl 227 against 173 mm (times 1.31), CHIRPS sat 200 against 188 (times 1.06), ECMWF IFS 261 against 246 (times 1.06), ERA5 264 against 230 (times 1.15). Right: horizontal bars for seven rain bands from three sources, comparing land with the same rain and height. East bars range from 6.3 to 26.6%; every west bar is between 0.0 and 0.3%"></a>
+    <figcaption>Left: rain over the eastern and western districts. Right: open land 0 to 3 m flooded in east and west Bangkok, only where both had rain in the same 20 mm band. CHIRPS v3 (Climate Hazards Center, UCSB); ECMWF IFS and ERA5 via Open-Meteo.</figcaption>
+  </figure>
+
+  <h3>The line that decided</h3>
+  <div class="figure-line"><b><span class="vs-east">4.0%</span><span class="vs-and"> against </span><span class="vs-west">0.9%</span></b><span>of open land 0 to 3 m flooded just outside and just inside the King's dike, within 5 km of the line, with the same rain on both sides</span></div>
+  <p>The King's dike is a ring of raised roads and canal banks built from 1983 to 1985, after the floods of 1980 and 1983, to keep runoff from the fields east and north of Bangkok out of the inner city. The land outside it was set aside as a floodway, a green belt meant to carry water south to the sea. Traced along 54.5 km of its route, the line splits the flooding cleanly: outside, 4.0% of the open land flooded (111 km&sup2; compared); inside, 0.9% (27 km&sup2;). The outside flooded more in every height band, although the inside land is lower (a median of 1.50 m against 1.76 m).</p>
+  <p>Further out into the floodway it gets wetter, not drier: from 3.4% within 2.5 km of the dike to 23 to 28% at 17.5 to 30 km, while the ground there rises from 1.75 to about 2.3 m. The rain changes far less across that distance, by at most about 22%, and the four sources disagree on which way.</p>
+  <figure class="wide chart">
+    <a href="images/cs_dike.png" title="Enlarge the chart"><img src="images/cs_dike.png" width="1446" height="646" alt="Two charts. Left: bars for outside the dike (floodway) and inside (protected) in five height bands from 0 to 3 m. Outside bars are taller in every band: 1.8 against 0.5%, 2.8 against 0.2, 5.6 against 1.5, 4.4 against 1.8 and 0.4 against none. Right: bars of the share of open land flooded in 2.5 km bands from 0 to 30 km outside the dike, rising from 3.4% near the line to 28.4% at 17.5 to 20 km and staying at 23 to 27% beyond; a brown line for the median ground height rises from 1.75 m to 2.34 m and dips slightly at the end"></a>
+    <figcaption>Left: open land 0 to 3 m within 0.3 to 5 km of the traced King's dike, by height band. Right: outside the dike, the share flooded (bars) and the median ground height (line) with distance from the line.</figcaption>
+  </figure>
+  <p class="takeaway"><b>The takeaway.</b> In Bangkok in 2026, where the water stayed was decided by the flood defences, not by the height of the land and not by the rain. The King's dike and the drainage behind it kept the inner city dry; the land outside it did the job it was set aside for and held the water, more of it the further out it lay. That is the system working as designed, and it is also why the eastern edge of the city, the floodway and the communities built inside it, carries the cost of every heavy rain.</p>
+</section>
+
+<section>
+  <h2>Why the east holds water</h2>
+  <p>Reports and planning documents give the reasons. The east is low and far from the outlet: its water has to travel along one long, slow canal route through the Prawet Burirom bends to the pumps at Phra Khanong, where it is lifted into the Chao Phraya. Water kept arriving from the fields further out, and high tides held the river up. The floodway itself has been shrinking: the land kept free for retention has fallen from about 92,000 to 34,000 rai (from about 147 to 54 km&sup2;), and a draft city plan would cut it to just over 30,000 rai. The ground in the east is also still sinking faster than in the rest of the city.</p>
+</section>
+
+<section>
+  <h2>The data</h2>
+  <div class="table-wrap"><table class="list">
+    <tr><th>What</th><th>Source</th><th>Used for</th></tr>
+    <tr><td>Satellite radar, four passes from 27 September to 14 October 2026, 20 m</td><td>Sentinel-1 radiometric terrain corrected backscatter (Copernicus), via Microsoft Planetary Computer</td><td>Where water stood on open land, and when</td></tr>
+    <tr><td>Land cover, 10 m</td><td>ESA WorldCover 2021</td><td>Open land against built-up land, trees and permanent water</td></tr>
+    <tr><td>Bare-earth height, 30 m</td><td>FABDEM V1-2 (University of Bristol, Fathom)</td><td>The height comparisons and the 3D ground</td></tr>
+    <tr><td>Rain, hourly and daily</td><td>Open-Meteo (ERA5, ECMWF IFS 9 km); CHIRPS v3 daily, two versions</td><td>The rain on the pages and the rain checks</td></tr>
+    <tr><td>Province and district boundaries</td><td>geoBoundaries</td><td>East and west groups, labels</td></tr>
+    <tr><td>Buildings, roads, canals, places</td><td>Overture Maps Foundation</td><td>Street-level buildings, their use and the names</td></tr>
+    <tr><td>Building heights, 100 m cells</td><td>GHS-BUILT-H 2018 (European Commission JRC)</td><td>Building heights where Overture has none</td></tr>
+    <tr><td>The King's dike route</td><td>Bangkok Drainage and Sewerage Department flood plan 2024, by road and canal name</td><td>Inside and outside the dike</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Two pages, eight notebooks</h2>
+  <p>The same event is shown twice. The first page draws the study area as 3D terrain with the water coming and going over five weeks, rain falling in time with the measured rain, the King's dike, and two street-level views with every building. The second puts the same water on a 3D globe over satellite imagery. Both have a timeline to play or drag, a switch between smooth timing and the radar snapshots alone, and the comparisons from this case study beside the view.</p>
+  <figure class="wide shot web-only">
+    <img src="images/cs_page.jpg" width="800" height="449" alt="The 3D terrain page on 2 October: on the left a panel with the title Bangkok floods 2026, buttons for Overview, Min Buri and Bang Kapi, a clock, play controls, a timeline of hourly rain with four radar passes, a legend and the east and west comparison; on the right the study area in 3D with the orange King's dike, Bangkok's boundary and blue water in the eastern fields">
+    <figcaption>The 3D terrain page on 2 October, with the timeline, legend and the east and west comparison on the left.</figcaption>
+  </figure>
+  <div class="table-wrap"><table class="list">
+    <tr><th>Notebook</th><th>What it does</th></tr>
+    <tr><td>00feasibilitycheck</td><td>Finds the radar passes over Bangkok, the hourly rain and how flat the city is, before anything is built.</td></tr>
+    <tr><td>01s1downloadandflood</td><td>Downloads every radar pass from 1 September to 20 October and marks water that is dark to radar and clearly darker than before the rain.</td></tr>
+    <tr><td>02floodcleanandelevation</td><td>Removes rivers, ponds and specks, adds land cover, bare-earth height and districts, and makes the height and east and west comparisons.</td></tr>
+    <tr><td>03webdata</td><td>Turns the results into small files for the pages: heights, a ground picture, water timing, rain and labels.</td></tr>
+    <tr><td>04streetdata, 05streetcontext</td><td>Build the two street-level spots: ground, buildings with heights, the street water level, building use, roads, canals and places.</td></tr>
+    <tr><td>06rainanddike</td><td>Checks the rain from four sources, traces the King's dike and compares the two sides.</td></tr>
+    <tr><td>07casestudy</td><td>Draws the charts in this case study.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>What the pages show</h2>
+
+  <h3 class="water">The water after the rain</h3>
+  <div class="figure-line water"><b>268 km&sup2;</b><span>of open land under water on 2 October, the most of the four radar passes; 405 km&sup2; flooded at least once</span></div>
+  <p>The radar saw 125 km&sup2; of water on 27 September, 268 km&sup2; on 2 October, 244 km&sup2; on 9 October and 76 km&sup2; on 14 October. Most of it was outside Bangkok, in the rice fields of Chachoengsao (111 km&sup2; on 2 October), Nakhon Nayok and Pathum Thani; inside the city it peaked at 29 km&sup2;. Almost all of it lay on cropland. On the pages, the water spreads over the eastern fields after the rain, holds there into October and drains away field by field, while the inner city stays dry.</p>
+
+  <h3>Down to street level</h3>
+  <div class="figure-line"><b>34 cm</b><span>the illustrated peak of street water in Min Buri, on 28 September, against 27 cm in Bang Kapi on 25 September</span></div>
+  <p>Radar cannot see water between buildings, so both street views show an illustration: a simple bucket that the hourly rain fills and the drains empty at an assumed rate. The drains are set slow in Min Buri, where the canals around the east were full and water stood in communities until about 10 October, and faster in Bang Kapi, where flooded streets were reported on 26 to 28 September. The water fills the streets from the lowest ground up, and each view counts the buildings with water at the door, by use.</p>
+  <figure class="wide pair">
+    <img src="images/cs_pair.jpg" width="1612" height="450" alt="Two views of Min Buri at street level on 28 September at 13:00. Left, the 3D terrain page: pale buildings on a light map with roads and canals, and wide blue street water filling the lower ground between the blocks, with names such as Ramkhamhaeng Road, Rom Klao Road and Pricha Rom Klao. Right, the 3D globe: the same area over satellite imagery with buildings coloured by use, blue street water across the low ground and the orange King's dike running north through the town">
+    <figcaption>Min Buri on 28 September, 13:00, near the illustrated peak: the 3D terrain page (left) and the 3D globe (right). Buildings from Overture Maps; the street water is an illustration, not a measurement.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>How the water is drawn</h2>
+  <p>The radar saw the water only four times, so the time in between is filled in. Each place gets a first and a last radar pass that saw water there; it fills up some time before the first, lower ground first, and drains some time after the last, higher ground first. A switch on both pages turns this off and shows only what the radar saw, pass by pass. Deeper blue means the water stayed longer.</p>
+  <p>The study area lies between about 0 and 5 m above sea level, so heights are stretched: 100 times on the 3D terrain page, and 40, 100 or 200 times on the globe. At street level both pages show true heights.</p>
+</section>
+
+<section>
+  <h2>Problems in the data, and how they were handled</h2>
+  <ul class="plain">
+    <li><b>Radar sees fields, not streets.</b> Water between buildings is hidden by radar shadow and bright double reflections, so every comparison uses open land only, and the street water is an illustration, labelled as such.</li>
+    <li><b>The first pass during rain.</b> The 27 September pass was taken in rain, which roughens the water and makes it look brighter to radar; it likely undercounts.</li>
+    <li><b>Ponds and rivers.</b> Permanent water from the land cover map, widened by 40 m, is removed, so the many fish ponds in the east cannot show flooding.</li>
+    <li><b>A dike without a map.</b> No open map of the King's dike was found, so it was traced from the road and canal names in the city's flood plan; 54.5 km of about 72 km could be traced.</li>
+    <li><b>A globe that stretches the world.</b> CesiumJS stretches heights over the whole globe, so with world terrain the mountains of Myanmar and Sumatra grew hundreds of kilometres tall. The globe uses the project's own heights for the study area and flat ground elsewhere.</li>
+    <li><b>Thai names.</b> The pages' fonts could not place Thai vowel and tone marks, so only places with English names are labelled.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Limits</h2>
+  <p>The comparisons rest on four radar passes and on open land only; built-up land, orchards and fish ponds are not compared, and "the inside stayed dry" is about open land near the dike. The bare-earth heights have errors of about 1 to 2 m, as large as Bangkok's relief, so the height comparisons show tendencies. Gridded rain smooths out single storms. The dike was traced, not surveyed, and parts of it are missing. Building heights are mostly 100 m cell averages, and about half of the buildings have no mapped use. The timing between radar passes and the street water are illustrations.</p>
+</section>
+
+<section>
+  <h2>Where this could be useful</h2>
+  <ul class="plain">
+    <li><b>Explaining flood defences:</b> a dike and a floodway are easier to understand when the water is seen stopping at one and spreading over the other.</li>
+    <li><b>Planning debates:</b> the city's draft plan would shrink the floodway further; the pages show what that land did in 2026.</li>
+    <li><b>Other flat cities:</b> the same open-data pipeline, radar, bare-earth heights and rain, would work for Jakarta, Dhaka or Ho Chi Minh City.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>About</h2>
+  <p>Lik Ren Tai applies data science in two fields: environmental science and railway systems. This project was built with Python (rasterio, xarray, GeoPandas, NumPy, pandas, matplotlib), deck.gl with its TerrainLayer for the 3D ground, and CesiumJS for the globe.</p>
+  <p class="terminus">Radar: Copernicus Sentinel-1 data 2026, via Microsoft Planetary Computer. Land cover: ESA WorldCover 2021 (CC BY 4.0). Heights: FABDEM V1-2, University of Bristol and Fathom (CC BY-NC-SA 4.0). Rain: Open-Meteo (ERA5, Copernicus Climate Change Service; ECMWF IFS); CHIRPS v3, Climate Hazards Center, UC Santa Barbara. Boundaries: geoBoundaries. Buildings, roads and places: Overture Maps Foundation (OpenStreetMap and other contributors). Building heights: GHS-BUILT-H 2018, European Commission JRC (CC BY 4.0). Globe imagery: Bing Maps via Cesium ion. King's dike route: Bangkok Metropolitan Administration, Drainage and Sewerage Department, flood prevention plan 2024 (2567); purpose: Royal Development Projects Board. Event reports and background: Nation Thailand, Bangkok Post, The Star, JICA, UNESCAP. This is an independent project, not affiliated with or endorsed by any of the sources.</p>
+</section>
+
+</div>
+</main>
+<div id="zoom" role="dialog" aria-label="Enlarged chart"><button class="close" type="button">Close</button><img alt=""></div>
+<script>
+(function () {
+  const box = document.getElementById("zoom");
+  const big = box.querySelector("img");
+  function close() { box.classList.remove("on"); big.removeAttribute("src"); }
+  document.querySelectorAll(".wide.chart a").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      big.src = a.getAttribute("href");
+      big.alt = a.querySelector("img").alt;
+      box.classList.add("on");
+    });
+  });
+  box.addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+</body>
+</html>

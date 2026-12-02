@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bangkok floods 2026: 3D globe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<style>
+  :root { --ink: #1d2733; --muted: #5b6876; --line: #d5dbe2; --east: #b23a26; --west: #23628f; --water: #1f63b0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2430; font-family: "Segoe UI", system-ui, Helvetica, Arial, sans-serif; color: var(--ink); }
+  #globe { position: absolute; inset: 0; }
+  #rain { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  #panel { position: absolute; top: 12px; left: 12px; width: 340px; max-height: calc(100% - 24px); overflow-y: auto; z-index: 3;
+           background: rgba(255, 255, 255, 0.94); border-radius: 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28); padding: 14px 16px; box-sizing: border-box; }
+  #panel::-webkit-scrollbar { width: 6px; } #panel::-webkit-scrollbar-thumb { background: #c3cbd3; border-radius: 3px; }
+  h1 { font-size: 19px; margin: 0 0 2px; line-height: 1.2; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+  .links { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  #clock { font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
+  #rainNow { font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; min-height: 16px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  button, select { font: inherit; font-size: 12.5px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; color: var(--ink); }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #viewRow button, #spotRow button { flex: 1; }
+  #useTable { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 4px; }
+  #useTable td { padding: 1px 0; color: var(--muted); }
+  #useTable td.n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); padding-left: 6px; }
+  #useTable .sw { width: 12px; height: 10px; border-radius: 2px; display: inline-block; vertical-align: -1px; margin-right: 5px; border: 1px solid rgba(0,0,0,0.12); }
+  body.street #ewBox { display: none; }
+  #spotDepth { font-size: 15px; font-weight: 600; margin: 2px 0 4px; }
+  .swatch { width: 22px; height: 10px; border-radius: 2px; flex: none; }
+  label.chk { font-size: 12px; color: var(--muted); display: flex; gap: 5px; align-items: center; margin-top: 6px; }
+  body:not(.street) #spotBox { display: none; }
+  #timeline { width: 100%; height: 64px; display: block; cursor: pointer; margin-top: 6px; }
+  #slider { width: 100%; margin: 2px 0 0; }
+  .small { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .box { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 9px; }
+  .box h2 { font-size: 13.5px; margin: 0 0 5px; }
+  #passLine { font-size: 12.5px; margin: 4px 0 0; min-height: 17px; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin: 4px 0; }
+  .ramp { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #60b2f0, #1460c4); flex: none; }
+  .dline { width: 22px; height: 4px; background: #c8782a; box-shadow: 0 0 0 1.5px #fff; border-radius: 2px; flex: none; }
+  .ew { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  .ew td { padding: 2px 0; }
+  .bar { height: 9px; border-radius: 2px; display: inline-block; vertical-align: middle; }
+  .num { text-align: right; width: 44px; font-variant-numeric: tabular-nums; }
+  a { color: var(--west); }
+  #note { position: absolute; right: 12px; top: 12px; z-index: 3; background: rgba(255,255,255,0.92); border-radius: 8px; padding: 8px 11px; font-size: 12px; color: var(--ink); max-width: 320px; display: none; }
+  .cesium-viewer-bottom { left: 364px; }
+</style>
+</head>
+<body>
+<div id="globe"></div>
+<canvas id="rain"></canvas>
+<div id="note"></div>
+<div id="panel">
+  <h1>Bangkok floods 2026</h1>
+  <div class="sub">Bangkok and its eastern farmland after the rain of 24 to 28 September 2026, on a 3D globe</div>
+  <div class="links"><a href="floodmap.html">3D terrain and street views</a> · 3D globe · <a href="case-study.html">Case study</a></div>
+  <div class="row" id="viewRow">
+    <button id="cam-overview" data-view="overview" class="on">Overview</button>
+    <button id="cam-dike" data-view="dike">Along the dike</button>
+    <button id="cam-floodway" data-view="floodway">Into the floodway</button>
+  </div>
+  <div class="row" id="spotRow"><span class="small" style="flex:none">Street level:</span>
+    <button id="cam-minburi" data-view="minburi">Min Buri</button>
+    <button id="cam-bangkapi" data-view="bangkapi">Bang Kapi</button>
+  </div>
+  <div id="clock">loading…</div>
+  <div id="rainNow"></div>
+  <div class="row">
+    <button id="playBtn">Pause</button>
+    <select id="speedSel" title="Hours of the event per second">
+      <option value="6">6 h per second</option>
+      <option value="12" selected>12 h per second</option>
+      <option value="24">24 h per second</option>
+    </select>
+    <select id="exagSel" title="How much the heights are stretched">
+      <option value="40" selected>Heights x40</option>
+      <option value="100">Heights x100</option>
+      <option value="200">Heights x200</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="modeSmooth" class="on" title="Between radar passes, water comes and goes by height">Smooth</button>
+    <button id="modeSnap" title="Only what the radar saw, from one pass to the next">Radar snapshots only</button>
+  </div>
+  <canvas id="timeline"></canvas>
+  <input id="slider" type="range" min="0" max="1000" value="0">
+  <div class="small">Bars: hourly rain over Bangkok. Ticks: the four radar passes.</div>
+  <div id="passLine"></div>
+
+  <div class="box">
+    <div class="legend"><span class="ramp"></span><span>water: short stay → long stay</span></div>
+    <div class="legend" id="dikeLegend" style="display:none"><span class="dline"></span><span>King's dike: raised roads and a canal bank (built 1983 to 1985) that keep water out of the inner city; the land east of it is a floodway</span></div>
+    <div class="small" id="exagNote"></div>
+  </div>
+
+  <div class="box" id="spotBox">
+    <h2 id="spotName"></h2>
+    <div id="spotDepth"></div>
+    <div class="small" id="spotPeak"></div>
+    <div class="legend"><span class="swatch" style="background:linear-gradient(90deg, rgb(65,148,245), rgb(42,94,157))"></span><span>street water: illustration</span></div>
+    <div class="small" style="margin-top:8px">True heights here (no stretching). <b>Buildings by use</b>, and how many have street water at the door now (illustration):</div>
+    <table id="useTable"></table>
+    <label class="chk"><input type="checkbox" id="labelChk" checked> Names of roads, canals and places</label>
+    <div class="small" style="margin-top:6px" id="spotNote"></div>
+  </div>
+
+  <div class="box" id="ewBox">
+    <h2>Same height, different outcome</h2>
+    <div class="small">Share of open land (fields, grass, wetland) that flooded, at the same ground heights (0 to 3 m):</div>
+    <table class="ew" id="ewTable"></table>
+    <div class="small" style="margin-top:6px" id="ewRain">In the east the water stayed for days; in the west the radar found almost none.</div>
+    <div id="dikeBox" style="display:none">
+      <div class="small" style="margin-top:8px"><b style="color:var(--ink)">Either side of the King's dike</b> (open land 0 to 3 m, within 5 km of the line, same rain on both sides):</div>
+      <table class="ew" id="dikeTable"></table>
+      <div class="small" style="margin-top:6px" id="dikeNote"></div>
+    </div>
+  </div>
+
+  <div class="box small">
+    An illustration: the heights are stretched many times, because the whole area lies within about 5 m of sea level.
+    Water is seen by satellite radar (Sentinel-1) on open land only; streets and orchards hide it. Between the four radar passes the timing is interpolated.
+    <br>Sources: Sentinel-1 RTC (Microsoft Planetary Computer), FABDEM V1-2 (University of Bristol, Fathom; CC BY-NC-SA 4.0), ESA WorldCover 2021, geoBoundaries, Open-Meteo (ERA5, ECMWF IFS), CHIRPS v3 (Climate Hazards Center, UCSB), Overture Maps (buildings and names). King's dike traced from road names in the Bangkok drainage department's flood plan. Globe: CesiumJS, imagery via Cesium ion (Bing Maps).
+  </div>
+</div>
+
+<script>
+// ======================================================================
+// SETTINGS
+// ======================================================================
+const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6IlZvcFQzSF9PNTZZN21RaTUiLCJqdGkiOiI5YmRiMTQ5Yi0zYWFiLTRjOGUtODgxOS02MGM5ZDA2NGQ2ZWMiLCJpZCI6NTM3MTk1LCJzdWIiOiJsaWtyZW50YWkiLCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoiYmtmbG9vZCIsImlhdCI6MTc5NjE0MDAyNn0.w8jxlVCa65Mi9UXr5nKB1pD4EojCET5-tK0TjjmAZK4";   // Cesium ion token (restricted to likrentai.github.io and localhost:8000)
+const DATA_DIR = "data/";
+const EXAGGERATION_DEFAULT = 40;          // <- heights x this; the menu offers 40, 100, 200; VISUAL
+const HOURS_PER_SECOND_DEFAULT = 12;      // <- event hours per second of animation
+const HOLD_AT_END_S = 2.5;                // <- pause at the end before the loop restarts
+const WATER_FADE_H = 5;                   // <- water fades in and out over this many hours; VISUAL
+const WATER_OPACITY = 0.9;                // <- VISUAL
+const WATER_SHALLOW = [96, 178, 240];     // <- short stay; VISUAL
+const WATER_DEEP = [20, 96, 196];         // <- long stay; VISUAL
+const WATER_LONG_H = 200;                 // <- stays this long or longer get the deepest colour
+const DIKE_COLOR = [200, 120, 42];        // <- King's dike; VISUAL
+const DIKE_WIDTH_PX = 5;                  // <- VISUAL
+const LABEL_COLOURS = { east: [178, 58, 38], west: [35, 98, 143], other: [55, 62, 72], province: [80, 86, 94] };
+const RAIN_DROPS_PER_MM = 90;             // <- drops on screen per mm/h of rain; VISUAL
+const RAIN_MAX_DROPS = 1400;
+const RAIN_MIN_MM = 0.2;                  // <- below this no drops
+const RAIN_DARKEN_PER_MM = 0.02;          // <- sky gets greyer with rain; VISUAL
+const RAIN_DARKEN_MAX = 0.22;
+const FLY_S = 2.4;                        // <- camera flights between views
+// Camera views: [longitude, latitude, height m, heading deg, pitch deg], or { target: [lon, lat], heading, pitch, range m }
+// (a target view is centred in the space right of the panel, for any window size); VISUAL
+const CAMERAS = {
+  overview: { target: [100.62, 13.74], heading: 5, pitch: -36, range: 80000 },
+  dike:     [100.86, 13.62, 9000, 325, -24],
+  floodway: [100.93, 13.66, 14000, 315, -30],
+};
+// Street level (notebooks 04 and 05: docs/data/<spot>/buildings.json and context.json), true heights
+const SPOTS = { minburi: "Min Buri", bangkapi: "Bang Kapi" };
+const SPOT_VIEW = { heading: -18, pitch: -32, range: 2600 };   // <- camera at street level; VISUAL
+const USE_LABELS = { unknown: "use not mapped", housing: "housing", commerce: "shops, offices, hotels", industry: "factories, warehouses", public: "schools, temples, hospitals, state", transport: "transport" };
+const USE_COLOURS = { unknown: [216, 216, 212], housing: [238, 214, 180], commerce: [234, 178, 196], industry: [186, 180, 216], public: [170, 212, 190], transport: [190, 200, 214] };   // as the deck.gl page
+const STREET_WATER_COLOR = [52, 118, 196];   // <- as the deck.gl page; VISUAL
+const STREET_WATER_OPACITY = 0.85;        // <- VISUAL
+const STREET_WATER_FULL_M = 0.4;          // <- water this deep gets the darkest blue; VISUAL
+const STREET_WATER_EDGE_M = 0.03;         // <- soft edge: full colour from this depth; VISUAL
+const STREET_WATER_RISE_M = 0.08;         // <- the first 8 cm fill the lowest ground first (as the deck.gl page); VISUAL
+const LABEL_LIFT_STREET_M = 14;           // <- street names float this high above the ground; VISUAL
+const LABEL_FONT = "Segoe UI, Helvetica, Arial, sans-serif";
+const LABEL_SCALE = 1.1;                  // <- street names drawn at twice this size and shrunk by half, so they stay sharp; VISUAL
+const PLACE_COLOURS = { mall: [200, 70, 110], market: [214, 110, 40], hospital: [200, 40, 40], station: [60, 80, 110], government: [90, 90, 90], university: [40, 120, 90], school: [40, 120, 90], temple: [180, 130, 20] };
+const SUN_AZIMUTH = 135, SUN_ELEVATION = 50;   // <- fixed light for the buildings (degrees, from the south-east); VISUAL
+const TERRAIN_TILE_PX = 65;               // <- heightmap samples per terrain tile side
+const TERRAIN_EDGE_DEG = 0.04;            // <- heights fade to zero over this distance inside the study area's edge, so there is no cliff; VISUAL
+// Fallback when no token is set: free imagery, flat globe (heights cannot be shown)
+const FALLBACK_IMAGERY = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
+// ======================================================================
+const $ = id => document.getElementById(id);
+let meta = null, rain = null, labels = [], dike = null;
+let tH = 0, playing = true, hoursPerSecond = HOURS_PER_SECOND_DEFAULT, mode = 0, holdUntil = 0, lastMs = performance.now();
+let waterMaterial = null, exaggeration = EXAGGERATION_DEFAULT;
+const hasToken = CESIUM_TOKEN && !CESIUM_TOKEN.startsWith("PASTE");
+const params = new URLSearchParams(location.search);
+
+if (hasToken) Cesium.Ion.defaultAccessToken = CESIUM_TOKEN;
+const viewer = new Cesium.Viewer("globe", {
+  animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+  navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
+  baseLayer: hasToken ? undefined : Cesium.ImageryLayer.fromProviderAsync(Promise.resolve(new Cesium.UrlTemplateImageryProvider({
+    url: FALLBACK_IMAGERY, maximumLevel: 17, credit: "Esri, Maxar, Earthstar Geographics" }))),
+});
+viewer.scene.globe.depthTestAgainstTerrain = false;
+viewer.scene.globe.showGroundAtmosphere = true;
+viewer.scene.skyAtmosphere.show = true;
+viewer.scene.fog.enabled = true;
+viewer.scene.postProcessStages.fxaa.enabled = true;
+{ // fixed light for the buildings, from the south-east (the imagery is not lit)
+  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(100.6, 13.75));
+  const az = Cesium.Math.toRadians(SUN_AZIMUTH), el = Cesium.Math.toRadians(SUN_ELEVATION);
+  const toSun = new Cesium.Cartesian3(Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el));
+  const dir = Cesium.Matrix4.multiplyByPointAsVector(enu, Cesium.Cartesian3.negate(toSun, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+  viewer.scene.light = new Cesium.DirectionalLight({ direction: Cesium.Cartesian3.normalize(dir, dir), intensity: 2.0 });
+}
+if (!hasToken) { $("note").style.display = "block"; $("note").textContent = "No Cesium ion token set: free imagery is used instead of Cesium's."; }
+
+// camera that looks at a target from heading/pitch/range, shifted so the target sits in the middle of the space right of the panel
+function aimAt(tgt, headingDeg, pitchDeg, range) {
+  const cam = viewer.camera, saved = { p: cam.position.clone(), d: cam.direction.clone(), u: cam.up.clone(), r: cam.right.clone() };
+  cam.lookAt(Cesium.Cartesian3.fromDegrees(tgt[0], tgt[1], 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(headingDeg), Cesium.Math.toRadians(pitchDeg), range));
+  cam.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  if (!(innerWidth > 0 && innerHeight > 0)) { const o = { destination: cam.position.clone(), orientation: { direction: cam.direction.clone(), up: cam.up.clone() } }; cam.position = saved.p; cam.direction = saved.d; cam.up = saved.u; cam.right = saved.r; return o; }
+  const pr = $("panel").getBoundingClientRect();
+  const left = pr.right + 16 < innerWidth * 0.6 ? pr.right : 0;     // narrow windows: the panel overlaps anyway
+  const fov = cam.frustum.fov, aspect = innerWidth / innerHeight;
+  const fovx = aspect >= 1 ? fov : 2 * Math.atan(Math.tan(fov / 2) * aspect);
+  cam.moveLeft(2 * range * Math.tan(fovx / 2) * (left / 2) / innerWidth);
+  const out = { destination: cam.position.clone(), orientation: { direction: cam.direction.clone(), up: cam.up.clone() } };
+  cam.position = saved.p; cam.direction = saved.d; cam.up = saved.u; cam.right = saved.r;
+  return out;
+}
+let spotData = {}, currentView = "overview";
+function flyTo(key, seconds) {
+  if (SPOTS[key]) return openSpot(key, seconds);
+  leaveSpot();
+  currentView = key;
+  const c = CAMERAS[key];
+  const opts = c.target ? aimAt(c.target, c.heading, c.pitch, c.range)
+    : { destination: Cesium.Cartesian3.fromDegrees(c[0], c[1], c[2]),
+        orientation: { heading: Cesium.Math.toRadians(c[3]), pitch: Cesium.Math.toRadians(c[4]), roll: 0 } };
+  if (seconds === 0) viewer.camera.setView(opts); else viewer.camera.flyTo(Object.assign({ duration: seconds ?? FLY_S }, opts));
+  markView(key);
+}
+function markView(key) {
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === key));
+}
+
+// ---------- street level: our own buildings, true heights ----------
+function leaveSpot() {
+  if (!SPOTS[currentView]) return;
+  for (const k in spotData) for (const p of [spotData[k].prim, spotData[k].water, spotData[k].names]) if (p) p.show = false;
+  document.body.classList.remove("street");
+  $("exagSel").disabled = false;
+  setExaggeration(parseFloat($("exagSel").value));
+}
+async function loadSpot(k) {
+  if (spotData[k]) return spotData[k];
+  const j = u => fetch(DATA_DIR + k + "/" + u).then(r => { if (!r.ok) throw new Error(k + "/" + u + " " + r.status); return r.json(); });
+  const st = await j("street.json");
+  const [bj, level] = await Promise.all([j(st.buildings), j(st.level)]);
+  const ctx = await j("context.json").catch(() => null);
+  const C = { h: bj.cols.indexOf("h"), z: bj.cols.indexOf("z"), ring: bj.cols.indexOf("ring") };
+  const uses = ctx ? ctx.use.map(u => ctx.use_names[u]) : bj.rows.map(() => "unknown");
+  const instances = [], counts = {}, doors = [];
+  bj.rows.forEach((r, i) => {
+    const ring = r[C.ring];
+    if (!ring || ring.length < 6) return;
+    let cx = 0, cy = 0;
+    for (let q = 0; q < ring.length; q += 2) { cx += ring[q]; cy += ring[q + 1]; }
+    cx /= ring.length / 2; cy /= ring.length / 2;
+    const base = heightAt(cx, cy) - 0.5;          // sits on the globe's ground (same heights as the terrain)
+    const use = uses[i] || "unknown";
+    counts[use] = (counts[use] || 0) + 1;
+    doors.push([use, r[C.z]]);
+    instances.push(new Cesium.GeometryInstance({
+      geometry: new Cesium.PolygonGeometry({ polygonHierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(ring)),
+        height: base, extrudedHeight: base + 0.5 + Math.max(3, r[C.h]), vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT }),
+      attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.fromBytes(...(USE_COLOURS[use] || USE_COLOURS.unknown))) }
+    }));
+  });
+  const prim = viewer.scene.primitives.add(new Cesium.Primitive({ geometryInstances: instances,
+    appearance: new Cesium.PerInstanceColorAppearance({ flat: false, translucent: false }), asynchronous: true, show: false }));
+  spotData[k] = { st, level, prim, counts, doors, n: instances.length, water: makeStreetWater(k, st), names: ctx ? makeNames(ctx) : null, useKey: "" };
+  return spotData[k];
+}
+async function openSpot(k, seconds) {
+  leaveSpot();
+  currentView = k; markView(k);
+  document.body.classList.add("street");
+  $("spotName").textContent = SPOTS[k] + " at street level";
+  $("spotNote").textContent = "Loading buildings…";
+  $("exagSel").disabled = true;
+  setExaggeration(1);
+  const d = await loadSpot(k);
+  if (currentView !== k) return;
+  d.prim.show = true;
+  d.water.show = true;
+  if (d.names) { d.names.show = $("labelChk").checked; d.names.key = ""; }
+  const c = d.st.centre;
+  const opts = aimAt(c, SPOT_VIEW.heading, SPOT_VIEW.pitch, SPOT_VIEW.range);
+  if (seconds === 0) viewer.camera.setView(opts); else viewer.camera.flyTo(Object.assign({ duration: seconds ?? FLY_S }, opts));
+  const bk = d.st.bucket;
+  const when = s => { const [dd, t] = s.split(" "); const [, M, D] = dd.split("-").map(Number); return D + " " + MONTHS[M - 1] + " " + t.slice(0, 5); };
+  $("spotPeak").textContent = "Peak " + Math.round(bk.peak_depth_m * 100) + " cm on " + when(bk.peak_at) + (bk.dry_again ? "; streets dry again " + when(bk.dry_again) : "") + ".";
+  d.useKey = "";
+  updateStreet();
+  $("spotNote").textContent = d.n.toLocaleString("en") + " buildings (Overture Maps outlines). Heights mostly from the GHS-BUILT-H 2018 grid (100 m cell averages), so single towers look lower than they are. " +
+    d.st.note + " The lighter blue on open land is what the radar saw. Names: Overture Maps.";
+}
+
+// street water (illustration, as the deck.gl page): wherever the street ground (ground.png, about 2 m cells) lies below the water level
+function streetLevel(d, h) {
+  // water surface height at hour h (metres); the first STREET_WATER_RISE_M rise from the lowest ground (VISUAL)
+  const L = d.level, n = L.level_m.length, i = Math.max(0, Math.min(n - 1, Math.floor(h))), j = Math.min(n - 1, i + 1), f = Math.max(0, Math.min(1, h - Math.floor(h)));
+  const lev = L.level_m[i] + (L.level_m[j] - L.level_m[i]) * f;
+  const depth = Math.max(0, lev - L.base_m), low = d.st.ground_range_m[0];
+  const z = depth >= STREET_WATER_RISE_M ? lev : low + (L.base_m + STREET_WATER_RISE_M - low) * depth / STREET_WATER_RISE_M;
+  return { z, depth };
+}
+function makeStreetWater(k, st) {
+  const c = STREET_WATER_COLOR.map(v => v / 255);
+  const mat = new Cesium.Material({
+    fabric: {
+      type: "StreetWater" + k,
+      uniforms: {
+        ground: DATA_DIR + k + "/" + st.ground_png,
+        street: new Cesium.Cartesian4(-100, STREET_WATER_FULL_M, STREET_WATER_EDGE_M, STREET_WATER_OPACITY),   // (level m, full-colour depth, edge, opacity)
+        colour: new Cesium.Color(c[0], c[1], c[2], 1),
+      },
+      source: `
+float groundAt(ivec2 ij) {
+  vec4 t = texelFetch(ground, ij, 0) * 255.0;
+  return (t.r - 128.0) * 256.0 + t.g + t.b / 256.0;
+}
+czm_material czm_getMaterial(czm_materialInput materialInput) {
+  czm_material m = czm_getDefaultMaterial(materialInput);
+  ivec2 sz = textureSize(ground, 0);
+  vec2 p = materialInput.st * vec2(sz) - 0.5;
+  ivec2 i0 = clamp(ivec2(floor(p)), ivec2(0), sz - ivec2(1));
+  ivec2 i1 = clamp(i0 + ivec2(1), ivec2(0), sz - ivec2(1));
+  vec2 f = clamp(p - floor(p), 0.0, 1.0);
+  float h = mix(mix(groundAt(i0), groundAt(ivec2(i1.x, i0.y)), f.x), mix(groundAt(ivec2(i0.x, i1.y)), groundAt(i1), f.x), f.y);
+  float d = street.x - h;
+  float k = clamp(d / street.y, 0.0, 1.0);
+  m.diffuse = mix(colour.rgb * 1.25, colour.rgb * 0.8, k);
+  m.emission = m.diffuse * 0.35;
+  m.alpha = d > 0.0 ? smoothstep(0.0, street.z, d) * street.w : 0.0;
+  return m;
+}`
+    },
+    translucent: true,
+  });
+  const b = st.bounds;
+  const prim = viewer.scene.groundPrimitives.add(new Cesium.GroundPrimitive({
+    geometryInstances: new Cesium.GeometryInstance({ geometry: new Cesium.RectangleGeometry({ rectangle: Cesium.Rectangle.fromDegrees(b[0], b[1], b[2], b[3]) }) }),
+    appearance: new Cesium.MaterialAppearance({ material: mat, flat: true, translucent: true }),
+    classificationType: Cesium.ClassificationType.TERRAIN, asynchronous: false, show: false,
+  }));
+  prim.material = mat;
+  return prim;
+}
+// names of roads, canals, places and housing estates (notebook 05: context.json); labels that would overlap are hidden, the less important first
+function makeNames(ctx) {
+  const all = [], col = rgb => Cesium.Color.fromBytes(...rgb);
+  for (const a of ctx.areas) all.push({ text: a.name.toUpperCase(), pos: a.pos, size: 11.5, prio: 40, color: USE_COLOURS[a.use] ? USE_COLOURS[a.use].map(v => Math.round(v * 0.55)) : [90, 90, 90] });
+  for (const p of ctx.places) all.push({ text: p.name, pos: p.pos, size: 12, prio: 30, color: [25, 30, 38], place: p.kind });
+  for (const c of ctx.canal_labels) all.push({ text: c.name, pos: c.pos, size: 12, prio: 20, color: [35, 90, 140] });
+  for (const r of ctx.road_labels) all.push({ text: r.name, pos: r.pos, size: r.cls === "secondary" ? 11 : 12, prio: r.cls === "secondary" ? 5 : 10, color: [70, 66, 60] });
+  all.sort((a, b) => b.prio - a.prio);
+  const labels = new Cesium.LabelCollection({ scene: viewer.scene }), dots = new Cesium.PointPrimitiveCollection();
+  for (const d of all) {
+    d.at = Cesium.Cartesian3.fromDegrees(d.pos[0], d.pos[1], heightAt(d.pos[0], d.pos[1]) + LABEL_LIFT_STREET_M);
+    d.label = labels.add({ position: d.at, text: d.text, font: "600 " + Math.round(d.size * 2 * LABEL_SCALE) + "px " + LABEL_FONT, scale: 0.5, fillColor: col(d.color),
+      outlineColor: Cesium.Color.WHITE.withAlpha(0.92), outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+      horizontalOrigin: d.place ? Cesium.HorizontalOrigin.LEFT : Cesium.HorizontalOrigin.CENTER, verticalOrigin: Cesium.VerticalOrigin.CENTER,
+      pixelOffset: new Cesium.Cartesian2(d.place ? 8 : 0, 0), disableDepthTestDistance: Number.POSITIVE_INFINITY, show: false });
+    if (d.place) dots.add({ position: d.at, pixelSize: 9, color: col(PLACE_COLOURS[d.place] || [60, 60, 60]), outlineColor: Cesium.Color.WHITE, outlineWidth: 1.5,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY });
+  }
+  const names = new Cesium.PrimitiveCollection({ show: false });
+  names.add(dots); names.add(labels);
+  viewer.scene.primitives.add(names);
+  names.all = all; names.key = ""; names.ms = 0;
+  return names;
+}
+function declutter(names) {
+  const now = performance.now(), cam = viewer.camera;
+  const key = [cam.positionWC.x, cam.positionWC.y, cam.positionWC.z, cam.directionWC.x, cam.directionWC.y, innerWidth, innerHeight].map(v => v.toFixed(2)).join();
+  if (key === names.key || now - names.ms < 150) return;
+  names.key = key; names.ms = now;
+  const pr = $("panel").getBoundingClientRect(), boxes = [], toPt = new Cesium.Cartesian3();
+  for (const d of names.all) {
+    let ok = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(d.at, cam.positionWC, toPt), cam.directionWC) > 0;
+    const s = ok && Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, d.at);
+    if (s) {
+      const w = d.text.length * d.size * LABEL_SCALE * 0.6 + 8, h = d.size * LABEL_SCALE + 6;
+      const x0 = (d.place ? s.x + 8 : s.x - w / 2) - 2, y0 = s.y - h / 2;
+      ok = !(x0 + w < 0 || x0 > innerWidth || y0 + h < 0 || y0 > innerHeight)
+        && !(x0 < pr.right && y0 < pr.bottom && x0 + w > pr.left)                       // hidden behind the panel
+        && !boxes.some(b => x0 < b[2] && x0 + w > b[0] && y0 < b[3] && y0 + h > b[1]);
+      if (ok) boxes.push([x0, y0, x0 + w, y0 + h]);
+    } else ok = false;
+    d.label.show = ok;
+  }
+}
+function updateStreet() {
+  const d = spotData[currentView];
+  if (!d || !d.level) return;
+  const lv = streetLevel(d, tH);
+  d.water.material.uniforms.street.x = lv.z;
+  $("spotDepth").textContent = lv.depth >= 0.01 ? "Street water: about " + Math.round(lv.depth * 100) + " cm" : "Streets dry";
+  if (d.names && d.names.show) declutter(d.names);
+  const key = String(Math.round(lv.z * 200));
+  if (key === d.useKey) return;
+  d.useKey = key;
+  const wet = {};
+  for (const [u, z] of d.doors) if (z < lv.z - 0.01) wet[u] = (wet[u] || 0) + 1;
+  const all = Object.values(wet).reduce((a, c) => a + c, 0);
+  const order = ["housing", "commerce", "industry", "public", "transport", "unknown"];
+  $("useTable").innerHTML = order.filter(u => d.counts[u]).map(u => "<tr><td><span class='sw' style='background:rgb(" + USE_COLOURS[u].join(",") +
+    ")'></span>" + USE_LABELS[u] + "</td><td class='n'>" + (wet[u] || 0).toLocaleString("en") + " of " + d.counts[u].toLocaleString("en") + "</td></tr>").join("") +
+    "<tr><td><b>all buildings</b></td><td class='n'><b>" + all.toLocaleString("en") + " of " + d.n.toLocaleString("en") + "</b></td></tr>";
+}
+
+// ---------- water: water.png on the ground (R = arrival, G = departure in codes of meta.code_step_h hours, B = radar pass bits) ----------
+function makeWater() {
+  const c = (rgb, a) => new Cesium.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, a);
+  waterMaterial = new Cesium.Material({
+    fabric: {
+      type: "FloodWater",
+      uniforms: {
+        image: DATA_DIR + meta.water_png,
+        params: new Cesium.Cartesian4(0, 0, 1, 0),        // (time in codes, mode, fade in codes, pass bit)
+        shallow: c(WATER_SHALLOW, WATER_OPACITY),
+        deep: c(WATER_DEEP, WATER_LONG_H / meta.code_step_h),
+      },
+      source: `
+czm_material czm_getMaterial(czm_materialInput materialInput) {
+  czm_material m = czm_getDefaultMaterial(materialInput);
+  vec2 st = materialInput.st;
+  vec4 wv = texture(image, st);
+  float on = 0.0;
+  if (params.y < 0.5) {
+    float arr = wv.r * 255.0, dep = wv.g * 255.0;
+    if (dep > arr) on = smoothstep(arr - params.z, arr, params.x) * (1.0 - smoothstep(dep, dep + params.z, params.x));
+  } else {
+    ivec2 sz = textureSize(image, 0);
+    vec4 nv = texelFetch(image, clamp(ivec2(st * vec2(sz)), ivec2(0), sz - ivec2(1)), 0);
+    int b = int(nv.b * 255.0 + 0.5), bit = int(params.w + 0.5);
+    on = (bit > 0 && (b & bit) != 0) ? 1.0 : 0.0;
+    wv = nv;
+  }
+  float stay = clamp((wv.g - wv.r) * 255.0 / deep.a, 0.0, 1.0);
+  m.diffuse = mix(shallow.rgb, deep.rgb, stay);
+  m.emission = m.diffuse * 0.35;
+  m.alpha = on * shallow.a;
+  return m;
+}`
+    },
+    translucent: true,
+  });
+  const b = meta.bounds;
+  viewer.scene.groundPrimitives.add(new Cesium.GroundPrimitive({
+    geometryInstances: new Cesium.GeometryInstance({ geometry: new Cesium.RectangleGeometry({ rectangle: Cesium.Rectangle.fromDegrees(b[0], b[1], b[2], b[3]) }) }),
+    appearance: new Cesium.MaterialAppearance({ material: waterMaterial, flat: true, translucent: true }),
+    asynchronous: false,
+  }));
+}
+
+// ---------- dike and names ----------
+function addDike() {
+  if (!dike) return;
+  const pos = Cesium.Cartesian3.fromDegreesArray(dike.path.flatMap(p => [p[0], p[1]]));
+  viewer.entities.add({ polyline: { positions: pos, width: DIKE_WIDTH_PX, clampToGround: true,
+    material: new Cesium.PolylineOutlineMaterialProperty({ color: Cesium.Color.fromBytes(...DIKE_COLOR), outlineColor: Cesium.Color.WHITE, outlineWidth: 1.5 }) } });
+  const at = Cesium.Cartesian3.fromDegrees(dike.label[0], dike.label[1]);
+  const lab = (text, col, off, size) => viewer.entities.add({ position: at, label: {
+    text, font: "700 " + size * 2 + "px Segoe UI, Helvetica, Arial, sans-serif", scale: 0.5, fillColor: Cesium.Color.fromBytes(...col), outlineColor: Cesium.Color.WHITE,
+    outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(off[0], off[1]),
+    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    scaleByDistance: new Cesium.NearFarScalar(8000, 1.15, 120000, 0.85) } });
+  lab("KING'S DIKE", DIKE_COLOR, [0, -14], 13);
+  lab("protected side", LABEL_COLOURS.west, [-70, 6], 12);
+  lab("floodway", LABEL_COLOURS.east, [56, 6], 12);
+  $("dikeLegend").style.display = "";
+}
+function addLabels() {
+  for (const l of labels.filter(l => l.kind === "province" || l.group !== "other")) {
+    const prov = l.kind === "province";
+    viewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(l.position[0], l.position[1]), label: {
+      text: prov ? l.name.toUpperCase() : l.name, font: (prov ? "600 24px" : "600 26px") + " Segoe UI, Helvetica, Arial, sans-serif", scale: 0.5,   // drawn at twice the size and shrunk, so the names stay sharp
+      fillColor: Cesium.Color.fromBytes(...(prov ? LABEL_COLOURS.province : LABEL_COLOURS[l.group])), outlineColor: Cesium.Color.WHITE, outlineWidth: 5,
+      style: Cesium.LabelStyle.FILL_AND_OUTLINE, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY, translucencyByDistance: new Cesium.NearFarScalar(60000, 1, 220000, 0.0) } });
+  }
+}
+
+// ---------- heights ----------
+// Our own bare-earth heights (FABDEM, notebook 03: terrain.png) for the study area only; flat everywhere else.
+// Cesium's height stretch acts on the whole globe, so with world terrain the mountains of Myanmar and Sumatra would grow
+// hundreds of kilometres tall. With this terrain only Bangkok is stretched.
+let H = null;   // { w, h, z: Float32Array }
+async function loadHeights() {
+  const blob = await fetch(DATA_DIR + meta.terrain_png).then(r => r.blob());
+  const bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const cv = new OffscreenCanvas(bmp.width, bmp.height), g = cv.getContext("2d", { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0);
+  const px = g.getImageData(0, 0, bmp.width, bmp.height).data, d = meta.decoder;
+  const z = new Float32Array(bmp.width * bmp.height);
+  for (let i = 0; i < z.length; i++) {
+    const v = px[4 * i] * d.rScaler + px[4 * i + 1] * d.gScaler + px[4 * i + 2] * d.bScaler + d.offset;
+    z[i] = Number.isFinite(v) ? Math.max(0, v) : 0;
+  }
+  H = { w: bmp.width, h: bmp.height, z };
+}
+function heightAt(lon, lat) {
+  const b = meta.bounds;
+  if (!H || lon <= b[0] || lon >= b[2] || lat <= b[1] || lat >= b[3]) return 0;
+  const fx = (lon - b[0]) / (b[2] - b[0]) * (H.w - 1), fy = (b[3] - lat) / (b[3] - b[1]) * (H.h - 1);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(x0 + 1, H.w - 1), y1 = Math.min(y0 + 1, H.h - 1), tx = fx - x0, ty = fy - y0;
+  const a = H.z[y0 * H.w + x0] * (1 - tx) + H.z[y0 * H.w + x1] * tx, c = H.z[y1 * H.w + x0] * (1 - tx) + H.z[y1 * H.w + x1] * tx;
+  const edge = Math.min(lon - b[0], b[2] - lon, lat - b[1], b[3] - lat) / TERRAIN_EDGE_DEG;
+  const fade = edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
+  return (a * (1 - ty) + c * ty) * fade;
+}
+function makeTerrain() {
+  const scheme = new Cesium.GeographicTilingScheme(), n = TERRAIN_TILE_PX;
+  return new Cesium.CustomHeightmapTerrainProvider({
+    width: n, height: n, tilingScheme: scheme,
+    callback: (x, y, level) => {
+      const r = scheme.tileXYToRectangle(x, y, level), out = new Float32Array(n * n);
+      const w = Cesium.Math.toDegrees(r.west), e = Cesium.Math.toDegrees(r.east), so = Cesium.Math.toDegrees(r.south), no = Cesium.Math.toDegrees(r.north);
+      const b = meta.bounds;
+      if (e < b[0] || w > b[2] || no < b[1] || so > b[3]) return out;          // outside the study area: flat
+      for (let j = 0; j < n; j++) {
+        const lat = no - (no - so) * j / (n - 1);
+        for (let i = 0; i < n; i++) out[j * n + i] = heightAt(w + (e - w) * i / (n - 1), lat);
+      }
+      return out;
+    }
+  });
+}
+function setExaggeration(e) {
+  exaggeration = e;
+  viewer.scene.verticalExaggeration = e;
+  viewer.scene.verticalExaggerationRelativeHeight = 0;
+  $("exagNote").textContent = e === 1 ? "True heights at street level." : "Heights stretched " + e + " times: the whole area lies between about 0 and 5 m above sea level.";
+}
+
+// ---------- time ----------
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+let t0ms = 0;
+function clockText(h) {
+  const d = new Date(t0ms + h * 3600e3);   // UTC getters = Bangkok local time as stored
+  const hh = String(d.getUTCHours()).padStart(2, "0"), mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return DAYS[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + ", " + hh + ":" + mm;
+}
+function rainAt(h) {
+  if (!rain) return 0;
+  const i = Math.floor(h), f = h - i;
+  const a = rain.mm[Math.max(0, Math.min(rain.mm.length - 1, i))] || 0;
+  const b = rain.mm[Math.max(0, Math.min(rain.mm.length - 1, i + 1))] || 0;
+  return a + (b - a) * f;
+}
+function lastPass(h) {
+  let p = null;
+  for (const q of meta.passes) if (q.h <= h) p = q;
+  return p;
+}
+
+// ---------- panel ----------
+function drawTimeline() {
+  const cv = $("timeline"), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, hgt = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(hgt * dpr); }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, hgt);
+  if (!meta || !rain) return;
+  const H = meta.hours_end, x = h => h / H * w;
+  const maxMm = Math.max(...rain.mm.slice(0, Math.ceil(H)));
+  g.fillStyle = "#8aa4bd";
+  for (let i = 0; i < Math.min(rain.mm.length, H); i++) {
+    const bh = rain.mm[i] / maxMm * (hgt - 18);
+    if (bh > 0.3) g.fillRect(x(i), hgt - 12 - bh, Math.max(1, w / H), bh);
+  }
+  g.fillStyle = "#9aa5b1"; g.font = "10px Segoe UI, Arial";
+  for (let d = 0; d * 24 <= H; d++) {
+    const xx = x(d * 24);
+    g.fillRect(xx, hgt - 12, 1, d % 7 === 0 ? 5 : 3);
+    const date = new Date(t0ms + d * 24 * 3600e3);
+    if (d % 7 === 1) g.fillText(date.getUTCDate() + " " + MONTHS[date.getUTCMonth()], Math.min(xx + 2, w - 34), hgt - 1);
+  }
+  g.fillStyle = "#1f63b0";
+  for (const p of meta.passes) g.fillRect(x(p.h) - 1, 0, 2, hgt - 12);
+  g.fillStyle = "#1d2733";
+  g.fillRect(x(tH) - 1, 0, 2, hgt - 10);
+}
+function updatePanel() {
+  $("clock").textContent = clockText(tH);
+  const r = rainAt(tH);
+  $("rainNow").textContent = r >= RAIN_MIN_MM ? "Rain over Bangkok: " + r.toFixed(1) + " mm per hour" : "No rain";
+  const p = lastPass(tH);
+  $("passLine").innerHTML = p
+    ? "Last radar pass <b>" + p.label + "</b>: water on <b>" + Math.round(p.km2_total) + " km²</b> of open land (Bangkok " + Math.round(p.km2_bangkok) + " km²)"
+    : "First radar pass after the rain: 27 Sep 18:28";
+  $("slider").value = String(Math.round(tH / meta.hours_end * 1000));
+  drawTimeline();
+}
+function fillEastWest() {
+  const g = {};
+  for (const r of meta.eastwest) {
+    const lo = parseFloat(r["height band (m)"]);
+    if (lo >= 3) continue;
+    g[r.group] = g[r.group] || { land: 0, wet: 0 };
+    g[r.group].land += r["open land km2"];
+    g[r.group].wet += r["open land km2"] * r["ever flooded %"] / 100;
+  }
+  const pct = k => g[k] ? 100 * g[k].wet / g[k].land : 0;
+  const e = pct("East"), w = pct("West"), mx = Math.max(e, w, 1);
+  const row = (name, v, col, note) => "<tr><td style='width:62px'><b style='color:" + col + "'>" + name + "</b></td><td><span class='bar' style='width:" +
+    Math.max(2, v / mx * 150) + "px;background:" + col + "'></span></td><td class='num'>" + v.toFixed(1) + "%</td></tr><tr><td></td><td colspan='2' class='small'>" + note + "</td></tr>";
+  $("ewTable").innerHTML = row("East", e, "var(--east)", "Nong Chok, Lat Krabang, Min Buri, Khlong Sam Wa, Prawet, Saphan Sung") +
+                           row("West", w, "var(--west)", "Bang Khun Thian, Thawi Watthana, Taling Chan, Bang Khae, Nong Khaem, Bang Bon");
+}
+function fillDike() {
+  if (!dike) return;
+  const mx = Math.max(dike.outside_pct, dike.inside_pct, 1);
+  const row = (name, v, col) => "<tr><td style='width:118px'><b style='color:" + col + "'>" + name + "</b></td><td><span class='bar' style='width:" +
+    Math.max(2, v / mx * 110) + "px;background:" + col + "'></span></td><td class='num'>" + v.toFixed(1) + "%</td></tr>";
+  $("dikeTable").innerHTML = row("Outside (floodway)", dike.outside_pct, "var(--east)") + row("Inside (protected)", dike.inside_pct, "var(--west)");
+  $("dikeNote").textContent = "Further into the floodway it gets wetter, not drier: " + dike.far_km + " km east of the dike about a quarter of the open land (" +
+    dike.far_pct[0].toFixed(0) + " to " + dike.far_pct[1].toFixed(0) + "%) was under water, although that land is higher. The defences, not height and not rain, decided where the water stayed.";
+  $("ewRain").textContent = "The east got somewhat more rain (" + dike.rain_more_east_pct[0] + " to " + dike.rain_more_east_pct[1] +
+    "% more, depending on the source). Where both sides got the same rain the gap stays: east " + dike.matched_east_pct[0].toFixed(0) + " to " +
+    dike.matched_east_pct[1].toFixed(0) + "%, west " + dike.matched_west_pct[0].toFixed(1) + " to " + dike.matched_west_pct[1].toFixed(1) + "%.";
+  $("dikeBox").style.display = "";
+}
+
+// ---------- controls ----------
+$("playBtn").onclick = () => { playing = !playing; $("playBtn").textContent = playing ? "Pause" : "Play"; holdUntil = 0; };
+$("speedSel").onchange = e => { hoursPerSecond = parseFloat(e.target.value); };
+$("exagSel").onchange = e => setExaggeration(parseFloat(e.target.value));
+$("modeSmooth").onclick = () => { mode = 0; $("modeSmooth").classList.add("on"); $("modeSnap").classList.remove("on"); };
+$("modeSnap").onclick = () => { mode = 1; $("modeSnap").classList.add("on"); $("modeSmooth").classList.remove("on"); };
+$("slider").oninput = e => { if (meta) { tH = e.target.value / 1000 * meta.hours_end; holdUntil = 0; } };
+$("timeline").onclick = e => {
+  if (!meta) return;
+  const rect = $("timeline").getBoundingClientRect();
+  tH = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * meta.hours_end;
+  holdUntil = 0;
+};
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => flyTo(b.dataset.view));
+$("labelChk").onchange = () => { const d = spotData[currentView]; if (SPOTS[currentView] && d && d.names) { d.names.show = $("labelChk").checked; d.names.key = ""; } };
+
+// ---------- rain overlay ----------
+const rc = $("rain"), rg = rc.getContext("2d");
+let drops = [];
+function resizeRain() {
+  const dpr = window.devicePixelRatio || 1;
+  rc.width = Math.round(innerWidth * dpr); rc.height = Math.round(innerHeight * dpr);
+  rg.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", () => { resizeRain(); drawTimeline(); });
+resizeRain();
+function newDrop(anyY) {
+  return { x: Math.random() * (innerWidth + 200) - 100, y: anyY ? Math.random() * innerHeight : -20 - Math.random() * 60,
+           v: 900 + Math.random() * 500, len: 10 + Math.random() * 12, a: 0.25 + Math.random() * 0.3 };
+}
+function drawRain(dt) {
+  const mmh = rainAt(tH);
+  const target = mmh < RAIN_MIN_MM ? 0 : Math.min(RAIN_MAX_DROPS, Math.round(mmh * RAIN_DROPS_PER_MM));
+  while (drops.length < target) drops.push(newDrop(true));
+  if (drops.length > target) drops.length = target;
+  rg.clearRect(0, 0, innerWidth, innerHeight);
+  const dark = Math.min(RAIN_DARKEN_MAX, mmh * RAIN_DARKEN_PER_MM);
+  if (dark > 0.005) { rg.fillStyle = "rgba(60, 70, 85, " + dark.toFixed(3) + ")"; rg.fillRect(0, 0, innerWidth, innerHeight); }
+  const sx = 0.18;
+  rg.lineWidth = 1.1;
+  for (const d of drops) {
+    d.y += d.v * dt; d.x += d.v * dt * sx;
+    if (d.y > innerHeight + 20) Object.assign(d, newDrop(false));
+    rg.strokeStyle = "rgba(225, 235, 248, " + d.a.toFixed(2) + ")";
+    rg.beginPath(); rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.len * sx, d.y - d.len); rg.stroke();
+  }
+}
+
+// ---------- loop ----------
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastMs) / 1000);
+  lastMs = now;
+  if (meta) {
+    if (playing) {
+      if (holdUntil) {
+        if (now > holdUntil) { tH = 0; holdUntil = 0; }
+      } else {
+        tH += dt * hoursPerSecond;
+        if (tH >= meta.hours_end) { tH = meta.hours_end; holdUntil = now + HOLD_AT_END_S * 1000; }
+      }
+    }
+    if (waterMaterial) {
+      const p = lastPass(tH);
+      const u = waterMaterial.uniforms.params;
+      u.x = tH / meta.code_step_h; u.y = mode; u.z = WATER_FADE_H / meta.code_step_h; u.w = p ? p.bit : 0;
+    }
+    updatePanel();
+    if (SPOTS[currentView]) updateStreet();
+    if (!Number.isFinite(viewer.camera.positionWC.x) && innerWidth > 0 && innerHeight > 0) {   // window opened at zero size: aim again
+      flyTo(currentView, 0); viewer.useDefaultRenderLoop = true;
+    }
+  }
+  drawRain(dt);
+}
+function tick(now) {
+  try { frame(now); } catch (e) { console.warn("frame error: " + e.message); }
+  requestAnimationFrame(tick);
+}
+
+// ---------- load ----------
+async function load() {
+  const j = u => fetch(DATA_DIR + u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
+  meta = await j("meta.json");
+  [rain, labels] = await Promise.all([j(meta.rain), j(meta.labels)]);
+  dike = await fetch(DATA_DIR + "kingsdike.json").then(r => r.ok ? r.json() : null).catch(() => null);   // notebook 06
+  const [d, t] = meta.t0.split("T"), [Y, M, D] = d.split("-").map(Number), [hh, mi] = t.split(":").map(Number);
+  t0ms = Date.UTC(Y, M - 1, D, hh, mi);
+  if (params.has("t")) { tH = parseFloat(params.get("t")); playing = params.get("paused") !== "1"; $("playBtn").textContent = playing ? "Pause" : "Play"; }
+  fillEastWest(); fillDike();
+  makeWater(); addDike(); addLabels();
+  await loadHeights();
+  viewer.terrainProvider = makeTerrain();
+  setExaggeration(exaggeration);
+  const v = params.get("view");
+  flyTo(v in CAMERAS || v in SPOTS ? v : "overview", 0);
+}
+flyTo("overview", 0);
+load().catch(e => { $("clock").textContent = "Could not load data: " + e.message; console.error(e); });
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
