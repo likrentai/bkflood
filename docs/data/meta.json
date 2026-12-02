@@ -1,0 +1,142 @@
+{
+ "bounds": [
+  100.296,
+  13.484,
+  101.1568,
+  14.1568
+ ],
+ "t0": "2026-09-24T00:00",
+ "hours_end": 558.13,
+ "code_step_h": 2.5,
+ "rain_start_h": 25.0,
+ "passes": [
+  {
+   "label": "27 Sep 18:28",
+   "h": 90.47,
+   "bit": 1,
+   "km2_total": 125.0,
+   "km2_bangkok": 15.9
+  },
+  {
+   "label": "2 Oct 06:08",
+   "h": 198.13,
+   "bit": 2,
+   "km2_total": 268.0,
+   "km2_bangkok": 29.1
+  },
+  {
+   "label": "9 Oct 18:28",
+   "h": 378.47,
+   "bit": 4,
+   "km2_total": 244.0,
+   "km2_bangkok": 19.0
+  },
+  {
+   "label": "14 Oct 06:08",
+   "h": 486.13,
+   "bit": 8,
+   "km2_total": 75.8,
+   "km2_bangkok": 10.0
+  }
+ ],
+ "terrain_png": "terrain.png",
+ "texture": "texture.jpg",
+ "water_png": "water.png",
+ "rain": "rain.json",
+ "labels": "labels.json",
+ "terrain_size": [
+  1076,
+  841
+ ],
+ "texture_size": [
+  4304,
+  3364
+ ],
+ "decoder": {
+  "rScaler": 256,
+  "gScaler": 1,
+  "bScaler": 0.00390625,
+  "offset": -32768
+ },
+ "eastwest": [
+  {
+   "group": "East",
+   "height band (m)": "0–1",
+   "open land km2": 10.9,
+   "ever flooded %": 17.6
+  },
+  {
+   "group": "East",
+   "height band (m)": "1–1.5",
+   "open land km2": 63.3,
+   "ever flooded %": 15.9
+  },
+  {
+   "group": "East",
+   "height band (m)": "1.5–2",
+   "open land km2": 94.7,
+   "ever flooded %": 12.1
+  },
+  {
+   "group": "East",
+   "height band (m)": "2–2.5",
+   "open land km2": 96.0,
+   "ever flooded %": 12.7
+  },
+  {
+   "group": "East",
+   "height band (m)": "2.5–3",
+   "open land km2": 20.9,
+   "ever flooded %": 12.6
+  },
+  {
+   "group": "East",
+   "height band (m)": "3–4",
+   "open land km2": 3.3,
+   "ever flooded %": 4.2
+  },
+  {
+   "group": "West",
+   "height band (m)": "0–1",
+   "open land km2": 0.1,
+   "ever flooded %": 0.0
+  },
+  {
+   "group": "West",
+   "height band (m)": "1–1.5",
+   "open land km2": 4.8,
+   "ever flooded %": 0.2
+  },
+  {
+   "group": "West",
+   "height band (m)": "1.5–2",
+   "open land km2": 18.6,
+   "ever flooded %": 0.1
+  },
+  {
+   "group": "West",
+   "height band (m)": "2–2.5",
+   "open land km2": 12.5,
+   "ever flooded %": 0.1
+  },
+  {
+   "group": "West",
+   "height band (m)": "2.5–3",
+   "open land km2": 3.4,
+   "ever flooded %": 0.6
+  },
+  {
+   "group": "West",
+   "height band (m)": "3–4",
+   "open land km2": 0.9,
+   "ever flooded %": 0.0
+  }
+ ],
+ "sources": [
+  "Sentinel-1 RTC (Microsoft Planetary Computer)",
+  "FABDEM V1-2 (University of Bristol, Fathom), CC BY-NC-SA 4.0",
+  "ESA WorldCover 2021",
+  "geoBoundaries",
+  "Open-Meteo archive (ERA5)"
+ ]
+}

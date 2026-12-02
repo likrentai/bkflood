@@ -1,0 +1,59 @@
+{
+ "name": "Bang Kapi",
+ "kind": "reported",
+ "bounds": [
+  100.633439,
+  13.754695,
+  100.656561,
+  13.777305
+ ],
+ "centre": [
+  100.645,
+  13.766
+ ],
+ "ground_png": "ground.png",
+ "ground_jpg": "ground.jpg",
+ "water_png": "water.png",
+ "buildings": "buildings.json",
+ "level": "level.json",
+ "decoder": {
+  "rScaler": 256,
+  "gScaler": 1,
+  "bScaler": 0.00390625,
+  "offset": -32768
+ },
+ "code_step_h": 2.5,
+ "ground_range_m": [
+  1.14,
+  4.31
+ ],
+ "counts": {
+  "buildings": 8962,
+  "measured": 5,
+  "floors": 48,
+  "grid": 8909,
+  "estimated": 0
+ },
+ "heights_p50_p90_p99": [
+  13.8,
+  19.5,
+  25.8
+ ],
+ "peak_level_m": 2.21,
+ "peak_wet_share": 0.44,
+ "note": "Street water is an illustration, not a measurement: rain fills the streets and the drains empty them (drains about 60 mm a day once the rain stops, as reported for the city's drains).",
+ "radar_open_land_flooded": {
+  "27 Sep 18:28": 0.0,
+  "2 Oct 06:08": 0.0,
+  "9 Oct 18:28": 0.0,
+  "14 Oct 06:08": 0.0
+ },
+ "bucket": {
+  "drain_mm_per_h": 2.5,
+  "collect": 4.0,
+  "base_quantile": 0.2,
+  "peak_depth_m": 0.27,
+  "peak_at": "2026-09-25 20:00:00",
+  "dry_again": "2026-09-28 21:00:00"
+ }
+}

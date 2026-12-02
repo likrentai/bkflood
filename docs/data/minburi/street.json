@@ -1,0 +1,59 @@
+{
+ "name": "Min Buri",
+ "kind": "radar",
+ "bounds": [
+  100.729137,
+  13.802395,
+  100.752263,
+  13.825005
+ ],
+ "centre": [
+  100.7407,
+  13.8137
+ ],
+ "ground_png": "ground.png",
+ "ground_jpg": "ground.jpg",
+ "water_png": "water.png",
+ "buildings": "buildings.json",
+ "level": "level.json",
+ "decoder": {
+  "rScaler": 256,
+  "gScaler": 1,
+  "bScaler": 0.00390625,
+  "offset": -32768
+ },
+ "code_step_h": 2.5,
+ "ground_range_m": [
+  1.1,
+  2.65
+ ],
+ "counts": {
+  "buildings": 5331,
+  "measured": 1,
+  "floors": 6,
+  "grid": 5322,
+  "estimated": 2
+ },
+ "heights_p50_p90_p99": [
+  7.8,
+  12.9,
+  27.9
+ ],
+ "peak_level_m": 1.71,
+ "peak_wet_share": 0.56,
+ "note": "Street water is an illustration, not a measurement: rain fills the streets and the drains empty them (drains slowly: canals around the east were full; water stood in Min Buri communities until about 10 Oct).",
+ "radar_open_land_flooded": {
+  "27 Sep 18:28": 0.021,
+  "2 Oct 06:08": 0.058,
+  "9 Oct 18:28": 0.006,
+  "14 Oct 06:08": 0.02
+ },
+ "bucket": {
+  "drain_mm_per_h": 0.8,
+  "collect": 2.0,
+  "base_quantile": 0.15,
+  "peak_depth_m": 0.34,
+  "peak_at": "2026-09-28 13:00:00",
+  "dry_again": "2026-10-09 03:00:00"
+ }
+}
