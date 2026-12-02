@@ -1,0 +1,20 @@
+# PF10 Bangkok flood - Python environment
+ipykernel
+requests
+numpy
+pandas
+matplotlib
+rasterio
+rioxarray
+xarray
+geopandas
+shapely
+pyproj
+scipy
+scikit-image
+pystac-client
+planetary-computer
+duckdb
+overturemaps
+fonttools
+brotli
